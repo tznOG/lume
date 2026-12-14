@@ -47,4 +47,13 @@ with tempfile.TemporaryDirectory(prefix='security-regression-',dir=root) as tmp:
  result,calls=asyncio.run(exercise([b'x'*3_000_001,b'x'*3_000_000]))
  assert result==413 and not calls
  print('PASS: headers on errors; chunked oversized body blocked before downstream parser without Content-Length')
+ from app.transport_security import TransportSecurity
+ os.environ['LUME_ENFORCE_HTTPS']='true'; os.environ.pop('LUME_PUBLIC_URL',None)
+ async def _unused(scope,receive,send): pass
+ try:
+  asyncio.run(TransportSecurity(_unused)({'type':'http','method':'GET','path':'/'},None,None))
+  raise AssertionError('expected a clear config error')
+ except RuntimeError as error:
+  assert 'LUME_PUBLIC_URL' in str(error)
+ print('PASS: enforced HTTPS without LUME_PUBLIC_URL raises a clear RuntimeError, not KeyError')
 print('CLEANUP: synthetic files removed')

@@ -12,7 +12,9 @@ class TransportSecurity:
     async def __call__(self, scope, receive, send):
         if scope['type'] != 'http' or os.getenv('LUME_ENFORCE_HTTPS') != 'true':
             return await self.app(scope, receive, send)
-        public = os.environ['LUME_PUBLIC_URL'].rstrip('/')
+        public = os.environ.get('LUME_PUBLIC_URL', '').rstrip('/')
+        if not public:
+            raise RuntimeError('LUME_PUBLIC_URL is required when LUME_ENFORCE_HTTPS=true')
         canonical = urlsplit(public)
         if canonical.scheme != 'https' or canonical.path or canonical.username or canonical.query or canonical.fragment:
             raise RuntimeError('LUME_PUBLIC_URL must be an HTTPS origin')
